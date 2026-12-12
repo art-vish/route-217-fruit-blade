@@ -228,6 +228,40 @@ body.touch #cells i{width:19px;height:5px}
  .primary{min-width:auto;gap:.8em;padding:0 12px}
  .stamp{font-size:10px}#copy{font-size:12px;max-width:49vw}
 }
+#mix{margin-top:3vh}
+#mix .item{min-height:clamp(43px,7.1vh,68px)}
+#mix output{font:600 14px var(--mono);min-width:4ch;text-align:right}
+#mix input{height:34px;margin:0;cursor:pointer}
+#soundSettings span{font-size:1.45em;line-height:1}
+#playlist{display:flex;align-items:center;gap:15px;margin-bottom:2.6vh}
+#trackName{font-size:clamp(22px,3.4vh,32px);letter-spacing:-.03em;line-height:1.2;font-weight:740;margin-top:3px}
+#trackDetails{flex:1;min-width:0}
+#trackNumber{color:var(--sun);font:600 12px var(--mono);letter-spacing:.04em}
+#playlist button{padding:8px;width:40px;height:44px;justify-content:center}
+#playlist button:hover{color:var(--sun)}
+#playlist #audition{background:var(--sun);border-radius:50%;color:#101622;flex:none;width:52px;height:52px}
+#audition svg{width:24px;height:24px;fill:currentColor;stroke:none}
+#audition[aria-pressed=false] .pauseShape,#audition[aria-pressed=true] .playShape{display:none}
+#audition:disabled{opacity:.48;cursor:default}
+#audition[data-loading]{animation:pulseAudio .64s infinite alternate}
+@keyframes pulseAudio{from{opacity:.45}to{opacity:1}}
+#mixHint{font-size:clamp(13px,1.7vh,16px);line-height:1.43;color:#e4e8eb;max-width:37em;margin-top:1.4vh}
+@media(max-width:760px){
+ #headphones{display:none}
+ footer .row{width:100%;gap:9px}footer button{font-size:clamp(12px,3.35vw,14px);gap:5px}
+ #playlist{gap:6px}#playlist button{width:34px;padding:5px}
+ #playlist #audition{width:42px;height:42px;margin-right:6px}
+ #trackNumber{font-size:10px}#trackName{font-size:21px}
+ #mix .angleRow{gap:6px}#mix input{width:clamp(89px,29vw,180px)}
+ #mix output{font-size:12px}
+}
+@media(max-width:360px){footer button svg{display:none}#mix .item{font-size:13px}}
+@media(max-height:550px){
+ #panel:has(#mix:not([hidden])){max-height:calc(100vh - 86px)}
+ #mix{margin-top:1.5vh}#mix .item{min-height:35px;padding:2px 0}
+ #mix input{height:29px}#playlist #audition{width:40px;height:40px}#playlist{margin-bottom:1.5vh}
+ #mixHint{max-width:none;margin-top:3px}
+}
 </style>
 </head>
 <body>
@@ -262,13 +296,27 @@ body.touch #cells i{width:19px;height:5px}
    <button class="item" id="follow">Follow bends<span>On</span></button>
    <button class="item" id="motion">Head bob<span>On</span></button>
    <button class="item" id="lightning">Lightning flashes<span>On</span></button>
+   <button class="item" id="soundSettings">Music and sound<span aria-hidden="true">›</span></button>
+  </div>
+  <div id="mix" hidden>
+   <div id="playlist">
+    <button id="audition" aria-pressed="false" aria-label="Preview music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playShape" d="M7 3.5 21 12 7 20.5Z"/><path class="pauseShape" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
+    <div id="trackDetails" aria-live="polite"><div id="trackNumber"></div><div id="trackName"></div></div>
+    <button id="prevTrack" aria-label="Previous track"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <button id="nextTrack" aria-label="Next track"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+   </div>
+   <label class="item">Music<span class="angleRow"><output id="musicValue" for="music"></output><input type="range" min="0" max="100" id="music" aria-label="Music"></span></label>
+   <label class="item">Effects<span class="angleRow"><output id="effectsValue" for="effects"></output><input type="range" min="0" max="100" id="effects" aria-label="Effects"></span></label>
+   <label class="item">Rain and forest<span class="angleRow"><output id="ambienceValue" for="ambience"></output><input type="range" min="0" max="100" id="ambience" aria-label="Rain and forest"></span></label>
    <button class="item" id="audio">Audio<span>On</span></button>
+   <p id="mixHint" aria-live="polite"></p>
   </div>
  </section>
  <footer>
   <div class="row">
    <button id="controls"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h.3m3 0h.3m3 0h.3m3 0h.3m3 0h.3M5 12.2h.3m3 0h.3m3 0h.3m3 0h.3m3 0h.3M8 15.5h8"/></svg>Controls</button>
    <button id="settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>Settings</button>
+   <button id="soundButton"><svg viewBox="0 0 24 24"><path d="M8 17V5l12-2v12M8 9l12-2"/><ellipse cx="5" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg>Sound</button>
   </div>
   <div id="headphones"><svg viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4M4 13h3v7H4l-1-1v-5zm16 0h-3v7h3l1-1v-5z"/></svg>Headphones recommended</div>
  </footer>

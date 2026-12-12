@@ -1,6 +1,6 @@
 # Fruit Blade · Перевал 217
 
-[**Играть на русском**](https://art-vish.github.io/route-217-fruit-blade/?lang=ru) · [**Play in English**](https://art-vish.github.io/route-217-fruit-blade/?lang=en) · [**Скачать для игры без интернета**](https://github.com/art-vish/route-217-fruit-blade/releases/download/v1.0.0/Route-217-Fruit-Blade.html)
+[**Играть на русском**](https://art-vish.github.io/route-217-fruit-blade/?lang=ru) · [**Play in English**](https://art-vish.github.io/route-217-fruit-blade/?lang=en) · [**Скачать для игры без интернета**](https://github.com/art-vish/route-217-fruit-blade/releases/latest/download/Route-217-Fruit-Blade.html)
 
 [![Взмах меча под воротами тории на дождливом перевале](preview.jpg)](https://art-vish.github.io/route-217-fruit-blade/)
 
@@ -28,6 +28,20 @@ Run through the rain on a mountain pass in Japan. Slice fruit as it leaps out of
 
 Настройки доступны в главном меню и на паузе. Вертикальный угол обзора регулируется от 50° до 105°, по умолчанию 74°. Бег немного расширяет поле зрения при включённом покачивании. Замедление сужает угол на 10°. Автоповорот ведёт камеру вдоль изгиба дороги, его можно отключить. Бег ускорен с 5,64 до 6,768 м/с, ходьба осталась на 2,88 м/с. Настройки и лучшие результаты сохраняются локально, когда браузер поддерживает хранилище для открытого файла.
 
+## Музыка и звук
+
+Откройте «Звук» внизу главного меню или на паузе. Кнопка ▶ позволяет послушать тему, стрелки переключают три темы и автоматический режим. Громкость музыки, эффектов и окружения регулируется отдельно. Чтобы послушать лес и дождь, уберите музыку и эффекты до нуля. Клавиша **M** отключает и возвращает весь звук.
+
+| Тема | Темп | Когда звучит в режиме «Авто» |
+| --- | --- | --- |
+| «Фонари» / Lanterns | 72 уд/мин | Прогулка |
+| «Перевал» / Crossing | 120 уд/мин | Начало забега и передышки |
+| «Гроза» / Storm | 144 уд/мин | Первая длинная серия или 95 метров пути, затем чередуется с «Перевалом» |
+
+Первый переход возможен после девяти секунд музыки, когда серия достигает восьми разрезов или пройдено 95 метров. Если игрок стоит на месте, тема сменится к концу первой минуты. Переходы совпадают с началом такта. В наушниках слышно, с какой стороны шевельнулись кусты. У каждого вида фруктов два варианта звука, а ноты кото поднимаются вместе с серией.
+
+Open **Sound** on the main or pause menu to preview the three tracks, choose one to loop, or let the game switch tracks automatically. Music, effects and ambience have independent volume controls. **M** toggles all audio. Both builds include the audio files and play without an API key.
+
 ## Разработка
 
 Используйте Node.js и npm в этой папке.
@@ -42,7 +56,7 @@ npm start
 
 - `npm run build` обновляет статическую версию в `docs/`. GitHub Pages публикует эту папку из ветки `main`. После правок соберите игру и включите обновлённые файлы из `docs/` в коммит.
 - `npm run pack` собирает автономный HTML с графикой и звуком.
-- `npm test` проверяет спринт, столкновения с краями дороги, повороты, угол обзора и непрерывность пути на дистанции свыше пяти километров.
+- `npm test` проверяет движение и угол обзора на дистанции свыше пяти километров, разметку звуков, смену тем и повторные попытки загрузки музыки.
 
 ## Устройство игры
 
@@ -50,11 +64,14 @@ npm start
 - `world.js`, `terrain.js` и `sign.js` создают окружение, включая дорогу, тории, пагоду и фонари.
 - `motor.js` и `input.js` управляют движением и камерой. `main.js`, `menu.js`, `locale.js` и `index.html` отвечают за состояние игры, интерфейс и языки.
 - `field.js` создаёт меч и анимирует взмахи. `fruits.js` строит целые плоды и срезы. `combat.js` рассчитывает волны, прыжки, попадания и разлёт капель.
-- `renderer.js`, `shaders.js`, `shadows.js` и `weather.js` отвечают за графику и погоду. `audio.js` сочетает стереопетлю дождя с синтезированными звуками. Для пересоздания дождя нужны Python, пакеты из requirements.txt и FFmpeg. Запустите `python3 rain.py`.
+- `renderer.js`, `shaders.js`, `shadows.js` и `weather.js` отвечают за графику и погоду.
+- `audio.js` сводит музыку, эффекты, дождь и лес через Web Audio. В `clips.js` указаны границы 33 звуков в `foley.mp3`. За выбор темы, темп и переходы отвечает `score.js`. Для пересоздания дорожки дождя нужны Python, пакеты из requirements.txt и FFmpeg. Запустите `python3 rain.py`.
 
 ## Credits
 
 Created by Artem Vishnya with Codex. The panorama and foliage textures were generated with ImageGen. Their prompts are in [images.json](images.json).
+
+The instrumental tracks were generated with [ElevenLabs Music v2](https://fal.ai/models/elevenlabs/music/v2) via fal.ai. The forest ambience and 33 gameplay sounds were generated with [ElevenLabs Sound Effects v3](https://fal.ai/models/elevenlabs/sound-effects/v3), edited and mixed with the original procedural rain.
 
 Surface textures from [Poly Haven](https://polyhaven.com/license) are CC0. The scene uses [Worn Asphalt](https://polyhaven.com/a/worn_asphalt), [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall), [Mossy Rock](https://polyhaven.com/a/mossy_rock), [Japanese Cedar Bark](https://polyhaven.com/a/japanese_cedar_bark) and [Leaves Forest Ground](https://polyhaven.com/a/leaves_forest_ground).
 

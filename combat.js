@@ -165,7 +165,7 @@ export function mission(api,audio){
   if(stats.phase>=0||stats.dead)return false
   stats.phase=0;contact=false;tap=tapped
   player.side=side=-side
-  audio.slash()
+  audio.slash(side)
   return true
  }
 
@@ -250,7 +250,7 @@ export function mission(api,audio){
   const perfect=tap&&f.dist>=1.30&&f.dist<=3.40
   if(perfect)stats.precise=.62
   stats.score+=(perfect?300:100)*min(stats.combo,10)
-  audio.slice(f.id,stats.combo)
+  audio.slice(f.id,stats.combo,perfect,f.flank)
  }
  function effects(dt){
   for(let i=pieces.length-1;i>=0;i--){

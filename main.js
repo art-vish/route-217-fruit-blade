@@ -61,7 +61,7 @@ function status(player,st,control,elapsed,hidden){
  marker.toggleAttribute('hidden',!show)
 }
 async function launch(){
- const api=await makeView(canvas),audio=new Sound()
+ const api=await makeView(canvas),audio=new Sound(config)
  const player=new Motor(api.world,api.camera,audio,config),pose=swordRig(api),ai=mission(api,audio)
  let mode='menu',elapsed=0,t=0,frameStart=0,hidden=false,redraw=true
  let stormAt=10.83,thunderAt=Infinity,stormStart=-99,frames=0,dtSum=0,budget=0
@@ -69,7 +69,7 @@ async function launch(){
  const actions={
   lamp(){player.light=1-player.light;audio.tick()},
   hide(){hidden=!hidden},
-  mute(){audio.mute();menu.label()},
+  mute(){audio.mute();menu.syncSound()},
   quality(){
     frames=0;dtSum=0
     budget=[control.touch?995000:1790000,control.touch?1800000:3040000,794000][config.quality]
@@ -86,17 +86,17 @@ async function launch(){
  }
  const control=controls(canvas,player,config,actions)
  const menu=menus(control,audio,actions)
- function go(next){
+ function go(next,freshRun=false){
   mode=next;redraw=true;frameStart=0
   if(mode!=='play'){control.pause();audio.pause()}
   if(mode==='pause'||mode==='fail')saveBest(ai.stats,player.distance)
   menu.show(mode,ai.stats,elapsed,Math.floor(player.distance))
-  if(mode==='play'){control.play();audio.start()}
+  if(mode==='play'){control.play();audio.start(ai.stats.free,freshRun)}
  }
  function fresh(free,home=false){
   player.reset();ai.reset(free)
   elapsed=0;hidden=false;stormStart=-99;stormAt=t+10.83;thunderAt=Infinity
-  go(home?'menu':'play')
+  go(home?'menu':'play',true)
  }
  function weather(){
   if(t>=stormAt){
@@ -120,6 +120,7 @@ async function launch(){
   }
   player.pose(t,movement,home)
   ai.update(dt,t,player,home)
+  if(playing)audio.update(player,ai.stats)
   if(!home){
    if(playing&&buttons.slash&&ai.swing(player,buttons.tapped))control.swung()
    pose(player,t,movement,ai.stats.phase)

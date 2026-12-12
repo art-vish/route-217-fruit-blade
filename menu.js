@@ -1,11 +1,16 @@
 import {tr,toggleLanguage} from './locale.js'
+import {trackModes} from './score.js'
 const $=id=>document.getElementById(id)
 const read=key=>{try{return JSON.parse(localStorage.getItem('fruit217/'+key))||{}}catch{return {}}}
 const store=(key,x)=>{try{localStorage.setItem('fruit217/'+key,JSON.stringify(x))}catch{}}
 const reduced=matchMedia('(prefers-reduced-motion)').matches
-export const config={sense:90,quality:0,motion:!reduced,lightning:!reduced,follow:true,fov:74}
+export const config={sense:90,quality:0,motion:!reduced,lightning:!reduced,follow:true,fov:74,
+ music:62,effects:82,ambience:69,track:'auto',muted:false}
 const saved=read('settings')
-for(const key of ['motion','lightning','follow'])if(typeof saved[key]==='boolean')config[key]=saved[key]
+const channels=['music','effects','ambience']
+if(trackModes.includes(saved.track))config.track=saved.track
+for(const key of channels)if(Number.isInteger(saved[key])&&saved[key]>=0&&saved[key]<=100)config[key]=saved[key]
+for(const key of ['motion','lightning','follow','muted'])if(typeof saved[key]==='boolean')config[key]=saved[key]
 for(const [k,a,b] of [['quality',0,2],['fov',50,105],['sense',25,185]])if(Number.isInteger(saved[k])&&saved[k]>=a&&saved[k]<=b)config[k]=saved[k]
 const best=read('best')
 export function saveBest(st,distance){
@@ -36,14 +41,41 @@ function keys(touch){
  ]
 }
 export function menus(control,audio,actions){
- function sheet(active){
+ let nested=false,previewId=0
+ function stopPreview(){
+  previewId++
+  audio.stopPreview()
+  $('audition').setAttribute('aria-pressed','false')
+  $('audition').removeAttribute('data-loading')
+ }
+ async function preview(){
+  const id=++previewId
+  $('audition').setAttribute('aria-pressed','true')
+  $('audition').setAttribute('data-loading','')
+  const ok=await audio.audition(audio.selected)
+  if(id!==previewId)return
+  $('audition').removeAttribute('data-loading')
+  $('audition').setAttribute('aria-pressed',String(ok))
+  if(!ok)$('mixHint').textContent=tr('Не удалось загрузить тему. Попробуй ещё раз.','Could not load this track. Try again.')
+  else soundLabel()
+ }
+ function sheet(active,fromSettings=false){
+  stopPreview()
+  nested=fromSettings
   const shown=!!active
   $('front').hidden=shown;$('panel').hidden=!shown
-  $('panelTitle').textContent=active==='keys'?tr('Управление','Controls'):tr('Настройки','Settings')
+  $('panelTitle').textContent=active==='keys'?tr('Управление','Controls'):active==='mix'?tr('Звук','Sound'):tr('Настройки','Settings')
   $('keys').hidden=active!=='keys';$('prefs').hidden=active!=='prefs'
+  $('mix').hidden=active!=='mix';$('soundButton').disabled=active==='mix'
+  if(active==='mix')soundLabel()
   $('controls').disabled=active==='keys';$('settings').disabled=active==='prefs'
   $('menu').classList.toggle('shade',shown||$('title').hidden)
   $('panel').scrollTop=0
+ }
+ function back(){
+  if($('panel').hidden)return false
+  sheet(nested?'prefs':null)
+  return true
  }
  function fillKeys(){
   $('keys').replaceChildren()
@@ -58,15 +90,48 @@ export function menus(control,audio,actions){
   $('keys').append(hint)
  }
  fillKeys()
- $('controls').onclick=()=>sheet('keys');$('settings').onclick=()=>sheet('prefs');$('back').onclick=()=>sheet(null)
+ $('controls').onclick=()=>sheet('keys');$('settings').onclick=()=>sheet('prefs');$('back').onclick=back
+ $('soundButton').onclick=()=>sheet('mix');$('soundSettings').onclick=()=>sheet('mix',true)
+ $('audition').onclick=()=>audio.preview?stopPreview():preview()
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPreview()})
+ window.addEventListener('pagehide',stopPreview)
  $('speaker').onclick=$('audio').onclick=actions.mute
  const set=(id,v)=>$(id).querySelector('span').textContent=v
  const yes=b=>b?tr('Вкл.','On'):tr('Выкл.','Off')
+ function soundLabel(){
+  const auto=config.track==='auto'
+  const titles={crossing:tr('Перевал','Crossing'),storm:tr('Гроза','Storm'),lanterns:tr('Фонари','Lanterns')}
+  $('trackNumber').textContent=auto?tr('АВТО · ПО ХОДУ ИГРЫ','AUTO · ADAPTIVE'):
+   '0'+trackModes.indexOf(config.track)+' / 03'
+  $('trackName').textContent=titles[audio.selected]
+  for(const k of channels){
+   $(k).value=config[k]
+   $(k+'Value').textContent=config[k]+'%'
+  }
+  $('audition').disabled=audio.muted||!config.music
+  $('mixHint').textContent=audio.muted?tr('Включи звук, чтобы послушать музыку.','Turn audio on to preview the music.'):
+   !config.music?tr('Прибавь громкость музыки, чтобы послушать тему.','Turn up the music to preview a track.'):
+   auto?tr('В забеге музыка меняется с дистанцией и серией разрезов. В прогулке звучат «Фонари».','The score changes with distance and combos. Free roam plays Lanterns.'):
+    tr('Эта тема будет играть и в забеге, и в прогулке.','This track loops in both game modes.')
+  set('audio',yes(!audio.muted))
+  $('speaker').setAttribute('aria-pressed',String(!audio.muted));document.body.classList.toggle('mute',audio.muted)
+ }
+ function syncSound(){
+  if(audio.muted||!config.music)stopPreview()
+  soundLabel();store('settings',config)
+ }
+ function skip(delta){
+  const i=trackModes.indexOf(config.track)
+  config.track=trackModes[(i+delta+trackModes.length)%trackModes.length]
+  syncSound()
+  if(audio.preview)preview()
+ }
+ $('nextTrack').onclick=()=>skip(1);$('prevTrack').onclick=()=>skip(-1)
+ for(const k of channels)$(k).oninput=e=>{config[k]=Number(e.target.value);audio.mix();syncSound()}
  function label(){
   for(const k of ['motion','lightning','follow'])set(k,yes(config[k]))
-  set('audio',yes(!audio.muted))
+  soundLabel()
   set('quality',[tr('Авто','Auto'),tr('Высокая','High'),tr('Экономная','Low')][config.quality])
-  $('speaker').setAttribute('aria-pressed',String(!audio.muted));document.body.classList.toggle('mute',audio.muted)
   $('angle').textContent=config.fov+'°'
   $('sensitivity').value=config.sense;$('fov').value=config.fov
  }
@@ -88,7 +153,9 @@ export function menus(control,audio,actions){
  function show(mode,stats,elapsed,meters){
   const play=mode==='play',home=mode==='menu',pause=mode==='pause'
   $('menu').hidden=play;$('hud').hidden=!play;$('damage').hidden=!play;$('touch').hidden=!play||!control.touch
-  if(play)return
+  if(play){stopPreview();return}
+  audio.free=!!stats.free
+  audio.atHome=home
   $('language').hidden=!home
   $('language').onclick=()=>{toggleLanguage();fillKeys();label();show(mode,stats,elapsed,meters)}
   $('title').hidden=!home;$('state').hidden=home
@@ -103,5 +170,5 @@ export function menus(control,audio,actions){
   $('alt').textContent=home?tr('Прогулка','Free roam'):tr('В главное меню','Main menu')
   sheet(null)
  }
- return {show,label,back(){if(!$('panel').hidden){sheet(null);return true}return false}}
+ return {show,label,syncSound,back}
 }
